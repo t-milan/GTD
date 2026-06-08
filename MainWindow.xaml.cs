@@ -1,24 +1,50 @@
-﻿using System.Text;
+using System.ComponentModel;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using GTD.ViewModels;
 
-namespace GTD
+namespace GTD;
+
+public partial class MainWindow : Window
 {
-    /// <summary>
-    /// Interaction logic for MainWindow.xaml
-    /// </summary>
-    public partial class MainWindow : Window
+    public MainWindow(MainViewModel viewModel)
     {
-        public MainWindow()
+        InitializeComponent();
+        DataContext = viewModel;
+    }
+
+    /// <summary>Closing the window hides it to the tray instead of exiting (unless really exiting).</summary>
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (Application.Current is App { IsExiting: true })
         {
-            InitializeComponent();
+            base.OnClosing(e);
+            return;
+        }
+
+        e.Cancel = true;
+        Hide();
+    }
+
+    public void ShowFromTray()
+    {
+        Show();
+        WindowState = WindowState.Normal;
+        Activate();
+        Topmost = true;
+        Topmost = false;
+        Focus();
+    }
+
+    private void OnTrayDoubleClick(object sender, RoutedEventArgs e) => ShowFromTray();
+
+    private void OnNewItemMenuClick(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+        {
+            vm.NewItemCommand.Execute(null);
         }
     }
+
+    private void OnExitMenuClick(object sender, RoutedEventArgs e)
+        => (Application.Current as App)?.ExitApplication();
 }

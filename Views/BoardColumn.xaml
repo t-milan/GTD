@@ -1,0 +1,55 @@
+<UserControl x:Class="GTD.Views.BoardColumn"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dd="urn:gong-wpf-dragdrop"
+             xmlns:views="clr-namespace:GTD.Views"
+             xmlns:vm="clr-namespace:GTD.ViewModels"
+             mc:Ignorable="d"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             d:DataContext="{d:DesignInstance vm:BoardViewModel}"
+             Width="268">
+    <Border Background="{StaticResource BoardBackgroundBrush}" CornerRadius="8" Margin="6,0">
+        <DockPanel Margin="10,8,10,10">
+            <!-- Header -->
+            <Grid DockPanel.Dock="Top" Margin="2,0,0,8">
+                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Bold"
+                           VerticalAlignment="Center"
+                           Foreground="{StaticResource HeaderTextBrush}" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Style="{StaticResource IconButton}" Content="⇅"
+                            Command="{Binding SortByDateCommand}"
+                            ToolTip="Sort by date"
+                            Visibility="{Binding ShowsSortButton, Converter={StaticResource BoolToVis}}" />
+                    <Button Style="{StaticResource IconButton}" Content="+"
+                            FontSize="20" Command="{Binding AddItemCommand}"
+                            ToolTip="Add task" />
+                </StackPanel>
+            </Grid>
+
+            <!-- Cards -->
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Items}"
+                              Background="Transparent"
+                              dd:DragDrop.IsDragSource="True"
+                              dd:DragDrop.IsDropTarget="True"
+                              dd:DragDrop.DropHandler="{Binding}"
+                              dd:DragDrop.UseDefaultDragAdorner="True">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:TodoItemViewModel}">
+                            <views:CardView />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                    <!-- Give the empty area height so it remains a drop target -->
+                    <ItemsControl.Template>
+                        <ControlTemplate TargetType="ItemsControl">
+                            <Border Background="{TemplateBinding Background}" MinHeight="40">
+                                <ItemsPresenter />
+                            </Border>
+                        </ControlTemplate>
+                    </ItemsControl.Template>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+    </Border>
+</UserControl>

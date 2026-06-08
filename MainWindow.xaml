@@ -1,12 +1,56 @@
-﻿<Window x:Class="GTD.MainWindow"
+<Window x:Class="GTD.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:GTD"
+        xmlns:tb="clr-namespace:H.NotifyIcon;assembly=H.NotifyIcon.Wpf"
+        xmlns:views="clr-namespace:GTD.Views"
+        xmlns:vm="clr-namespace:GTD.ViewModels"
         mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        d:DataContext="{d:DesignInstance vm:MainViewModel}"
+        Title="GTD" Height="720" Width="1180"
+        Background="{StaticResource AppBackgroundBrush}">
 
+    <Window.Resources>
+        <Style TargetType="views:BoardColumn">
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <tb:TaskbarIcon x:Name="TrayIcon"
+                        ToolTipText="GTD — To-Do"
+                        TrayMouseDoubleClick="OnTrayDoubleClick"
+                        MenuActivation="RightClick">
+            <tb:TaskbarIcon.IconSource>
+                <tb:GeneratedIconSource Text="✓" Foreground="White" Background="#1A73E8" />
+            </tb:TaskbarIcon.IconSource>
+            <tb:TaskbarIcon.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="New Item" Click="OnNewItemMenuClick" />
+                    <Separator />
+                    <MenuItem Header="Exit" Click="OnExitMenuClick" />
+                </ContextMenu>
+            </tb:TaskbarIcon.ContextMenu>
+        </tb:TaskbarIcon>
+
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <StackPanel Orientation="Horizontal" Margin="6,12">
+                <ItemsControl ItemsSource="{Binding Boards}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:BoardViewModel}">
+                            <views:BoardColumn />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <views:ProjectsColumn DataContext="{Binding ProjectsBoard}" />
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </Window>
