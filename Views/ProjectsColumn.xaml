@@ -23,7 +23,6 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:ProjectViewModel}">
                             <Border x:Name="Row" CornerRadius="5" Padding="8,6" Margin="0,0,0,4"
-                                    Background="Transparent"
                                     MouseLeftButtonDown="OnProjectRowClick">
                                 <Border.ContextMenu>
                                     <ContextMenu>
@@ -44,9 +43,13 @@
                                 </Grid>
                                 <Border.Style>
                                     <Style TargetType="Border">
+                                        <Setter Property="Background" Value="Transparent" />
+                                        <Setter Property="BorderThickness" Value="1" />
+                                        <Setter Property="BorderBrush" Value="Transparent" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsHanging}" Value="True">
                                                 <Setter Property="Background" Value="{StaticResource HangingProjectBrush}" />
+                                                <Setter Property="BorderBrush" Value="{StaticResource OverdueBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>

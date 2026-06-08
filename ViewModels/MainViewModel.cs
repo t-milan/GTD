@@ -258,8 +258,9 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
         var sourceBoard = boardsByKind[item.Board];
         var sameBoard = ReferenceEquals(sourceBoard, targetBoard);
 
-        // Entering Waiting/Calendar from elsewhere requires a date; cancelling vetoes the move.
-        if (!sameBoard && targetBoard.Board.RequiresScheduledDate())
+        // Entering Waiting/Calendar requires a date. Only prompt when the item doesn't already
+        // have one (a reminder/calendar date carried over from another board is reused as-is).
+        if (!sameBoard && targetBoard.Board.RequiresScheduledDate() && item.ScheduledDate is null)
         {
             if (!PromptForDate(item, targetBoard.Board))
             {
