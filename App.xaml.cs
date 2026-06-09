@@ -19,6 +19,7 @@ public partial class App : Application
     private Mutex? singleInstanceMutex;
     private EventWaitHandle? showWindowEvent;
     private RegisteredWaitHandle? showWindowRegistration;
+    private NotificationScheduler? notificationScheduler;
 
     /// <summary>True while the application is genuinely shutting down (vs. hiding to tray).</summary>
     public bool IsExiting { get; private set; }
@@ -38,18 +39,27 @@ public partial class App : Application
         host = BuildHost();
         host.Start();
 
-        var dataService = host.Services.GetRequiredService<IGtdDataService>();
         var mainViewModel = host.Services.GetRequiredService<MainViewModel>();
         mainViewModel.Load();
 
         var window = host.Services.GetRequiredService<MainWindow>();
         MainWindow = window;
         window.Show();
+
+        // Daily overdue reminder toast.
+        var settings = host.Services.GetRequiredService<AppSettings>();
+        notificationScheduler = new NotificationScheduler(
+            settings,
+            mainViewModel.BuildOverdueMessage,
+            window.ShowToast);
+        notificationScheduler.Start();
     }
 
     private static IHost BuildHost()
     {
         var builder = Host.CreateApplicationBuilder();
+
+        builder.Services.AddSingleton(AppSettings.LoadOrCreate());
 
         builder.Services.AddDbContext<GtdDbContext>(
             options => options.UseSqlite(AppPaths.ConnectionString),
@@ -113,6 +123,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        notificationScheduler?.Stop();
         showWindowRegistration?.Unregister(showWindowEvent);
         showWindowEvent?.Dispose();
 

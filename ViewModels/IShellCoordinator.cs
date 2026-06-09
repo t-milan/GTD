@@ -9,6 +9,9 @@ namespace GTD.ViewModels;
 /// </summary>
 public interface IShellCoordinator
 {
+    /// <summary>Number of days within which a due date is emphasised (from settings).</summary>
+    int DueSoonDays { get; }
+
     // --- Card-level actions ---
     void SelectItem(TodoItemViewModel item);
     void ToggleComplete(TodoItemViewModel item);

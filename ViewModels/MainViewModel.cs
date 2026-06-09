@@ -14,6 +14,7 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
 {
     private readonly IGtdDataService data;
     private readonly IDialogService dialogs;
+    private readonly AppSettings settings;
 
     private readonly Dictionary<Board, BoardViewModel> boardsByKind = new();
     private readonly Dictionary<Project, ProjectViewModel> projectVmByModel = new();
@@ -26,10 +27,11 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
 
     private TodoItemViewModel? selectedItem;
 
-    public MainViewModel(IGtdDataService data, IDialogService dialogs)
+    public MainViewModel(IGtdDataService data, IDialogService dialogs, AppSettings settings)
     {
         this.data = data;
         this.dialogs = dialogs;
+        this.settings = settings;
 
         ProjectsBoard = new ProjectsBoardViewModel(this);
 
@@ -44,6 +46,8 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
     public ObservableCollection<BoardViewModel> Boards { get; } = new();
 
     public ProjectsBoardViewModel ProjectsBoard { get; }
+
+    public int DueSoonDays => settings.DueSoonDays;
 
     /// <summary>Loads persisted data into the boards. Call once at startup.</summary>
     public void Load()
@@ -66,7 +70,42 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
         }
 
         SortBoard(boardsByKind[Board.Calendar]);
+        RefreshCalendar();
         RecomputeAllHanging();
+    }
+
+    /// <summary>
+    /// Builds the daily overdue toast body, or null if nothing is overdue. Rebuilt on every
+    /// firing so still-overdue items keep being reported.
+    /// </summary>
+    public string? BuildOverdueMessage()
+    {
+        var today = DateTime.Today;
+        var lines = new List<string>();
+
+        foreach (var board in Boards)
+        {
+            foreach (var item in board.Items)
+            {
+                if (item.ScheduledDate is { } scheduled && scheduled.Date < today)
+                {
+                    lines.Add($"Reminder: {item.Title}");
+                }
+            }
+        }
+
+        foreach (var board in Boards)
+        {
+            foreach (var item in board.Items)
+            {
+                if (item.DueDate is { } due && due.Date < today)
+                {
+                    lines.Add($"Overdue: {item.Title}");
+                }
+            }
+        }
+
+        return lines.Count == 0 ? null : string.Join(Environment.NewLine, lines);
     }
 
     // ---------------------------------------------------------------- Card actions
@@ -110,6 +149,7 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
                 {
                     selectedItem = null;
                 }
+                RefreshCalendar();
                 return;
             }
 
@@ -117,6 +157,7 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
             pendingNewItems.Remove(item);
             data.AddItem(item.Model);
             data.SaveChanges();
+            RefreshCalendar();
             RecomputeAllHanging();
         }
         else
@@ -126,6 +167,7 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
                 item.Title = title;
             }
             data.SaveChanges();
+            RefreshCalendar(); // a due marker's "Due: title" text may have changed
         }
     }
 
@@ -147,6 +189,7 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
             data.SaveChanges();
         }
 
+        RefreshCalendar();
         var newlyHanging = RecomputeHanging(affectedProjects);
         foreach (var project in newlyHanging)
         {
@@ -182,6 +225,7 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
         }
 
         data.SaveChanges();
+        RefreshCalendar();
         RecomputeAllHanging();
     }
 
@@ -215,6 +259,7 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
             SortBoard(board);
         }
         Reindex(board);
+        RefreshCalendar();
 
         SelectItem(ivm);
         ivm.IsEditingTitle = true; // focus the inline title editor
@@ -249,6 +294,7 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
         ReconcileProjects(ivm, editVm);
 
         data.SaveChanges();
+        RefreshCalendar();
         RecomputeAllHanging();
         SelectItem(ivm);
     }
@@ -303,6 +349,8 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
         {
             data.SaveChanges();
         }
+
+        RefreshCalendar();
 
         // Moving into/out of Someday changes active status, which can affect project hanging.
         if (!sameBoard)
@@ -498,6 +546,38 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
         }
 
         Reindex(board);
+    }
+
+    /// <summary>
+    /// Rebuilds the Calendar's display list: real calendar items (by scheduled date) merged
+    /// with due-date markers for every task that has a due date, all sorted ascending.
+    /// </summary>
+    private void RefreshCalendar()
+    {
+        var calendar = boardsByKind[Board.Calendar];
+        var entries = new List<(DateTime Date, object Entry)>();
+
+        foreach (var item in calendar.Items)
+        {
+            entries.Add((item.ScheduledDate ?? DateTime.MaxValue, item));
+        }
+
+        foreach (var board in Boards)
+        {
+            foreach (var item in board.Items)
+            {
+                if (item.DueDate is { } due)
+                {
+                    entries.Add((due, new DueMarkerViewModel(item, this)));
+                }
+            }
+        }
+
+        calendar.Entries.Clear();
+        foreach (var entry in entries.OrderBy(e => e.Date))
+        {
+            calendar.Entries.Add(entry.Entry);
+        }
     }
 
     private void RecomputeAllHanging()

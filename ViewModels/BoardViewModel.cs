@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GongSolutions.Wpf.DragDrop;
@@ -18,6 +19,13 @@ public sealed partial class BoardViewModel : ObservableObject, IDropTarget
     {
         Board = board;
         this.coordinator = coordinator;
+
+        // Normal boards display their items directly; Calendar's Entries is a merged,
+        // date-sorted view (real items + due markers) maintained by the coordinator.
+        if (board != Board.Calendar)
+        {
+            Items.CollectionChanged += MirrorItemsToEntries;
+        }
     }
 
     public Board Board { get; }
@@ -30,7 +38,40 @@ public sealed partial class BoardViewModel : ObservableObject, IDropTarget
     /// <summary>Only Waiting shows the "sort by date" button.</summary>
     public bool ShowsSortButton => Board == Board.Waiting;
 
+    /// <summary>The board's real tasks. All logic (ordering, persistence, hanging) uses this.</summary>
     public ObservableCollection<TodoItemViewModel> Items { get; } = new();
+
+    /// <summary>
+    /// What the column actually renders. For normal boards this mirrors <see cref="Items"/>;
+    /// for Calendar it also contains <see cref="DueMarkerViewModel"/> entries.
+    /// </summary>
+    public ObservableCollection<object> Entries { get; } = new();
+
+    private void MirrorItemsToEntries(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        switch (e.Action)
+        {
+            case NotifyCollectionChangedAction.Add:
+                Entries.Insert(e.NewStartingIndex, e.NewItems![0]!);
+                break;
+            case NotifyCollectionChangedAction.Remove:
+                Entries.RemoveAt(e.OldStartingIndex);
+                break;
+            case NotifyCollectionChangedAction.Move:
+                Entries.Move(e.OldStartingIndex, e.NewStartingIndex);
+                break;
+            case NotifyCollectionChangedAction.Replace:
+                Entries[e.NewStartingIndex] = e.NewItems![0]!;
+                break;
+            case NotifyCollectionChangedAction.Reset:
+                Entries.Clear();
+                foreach (var item in Items)
+                {
+                    Entries.Add(item);
+                }
+                break;
+        }
+    }
 
     [RelayCommand]
     private void AddItem() => coordinator.AddItem(this);
@@ -72,5 +113,5 @@ public sealed partial class BoardViewModel : ObservableObject, IDropTarget
 
     private bool IsSourceThisBoard(IDropInfo dropInfo)
         => dropInfo.DragInfo?.SourceCollection is System.Collections.IEnumerable source
-           && ReferenceEquals(source, Items);
+           && ReferenceEquals(source, Entries);
 }

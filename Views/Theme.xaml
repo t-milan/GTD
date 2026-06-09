@@ -22,6 +22,11 @@
     <SolidColorBrush x:Key="TodayBrush" Color="#1A73E8" />
     <SolidColorBrush x:Key="FutureBrush" Color="#80868B" />
 
+    <!-- Due-date amber + calendar due-marker background -->
+    <SolidColorBrush x:Key="DueSoonBrush" Color="#E37400" />
+    <SolidColorBrush x:Key="DueMarkerBackgroundBrush" Color="#FFF8E1" />
+    <SolidColorBrush x:Key="DueMarkerBorderBrush" Color="#F0D38A" />
+
     <SolidColorBrush x:Key="ProjectChipBrush" Color="#E8F0FE" />
     <SolidColorBrush x:Key="ProjectChipTextBrush" Color="#1967D2" />
     <SolidColorBrush x:Key="HangingProjectBrush" Color="#FCE8E6" />

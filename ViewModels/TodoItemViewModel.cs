@@ -87,8 +87,10 @@ public sealed partial class TodoItemViewModel : ObservableObject
         {
             if (SetProperty(model.DueDate, value, model, (m, v) => m.DueDate = v))
             {
-                OnPropertyChanged(nameof(DueDateDisplay));
                 OnPropertyChanged(nameof(HasDueDate));
+                OnPropertyChanged(nameof(DueDateText));
+                OnPropertyChanged(nameof(DueState));
+                OnPropertyChanged(nameof(DueDateIsBold));
             }
         }
     }
@@ -136,7 +138,30 @@ public sealed partial class TodoItemViewModel : ObservableObject
     public string? ScheduledDateDisplay => model.ScheduledDate?.ToString("ddd d MMM yyyy");
 
     public bool HasDueDate => model.DueDate.HasValue;
-    public string? DueDateDisplay => model.DueDate?.ToString("d MMM yyyy");
+
+    private int? DaysUntilDue =>
+        model.DueDate is { } due ? (due.Date - DateTime.Today).Days : null;
+
+    /// <summary>Relative due-date label, e.g. "Overdue", "Due today", "Due in 2d".</summary>
+    public string? DueDateText => DaysUntilDue switch
+    {
+        null => null,
+        < 0 => "Overdue",
+        0 => "Due today",
+        1 => "Due tomorrow",
+        { } days => $"Due in {days}d"
+    };
+
+    public DueState DueState => DaysUntilDue switch
+    {
+        null => DueState.None,
+        < 0 => DueState.Overdue,
+        0 => DueState.Today,
+        _ => DueState.Future
+    };
+
+    /// <summary>True when the due date falls within the configured "soon" window (or is past).</summary>
+    public bool DueDateIsBold => DaysUntilDue is { } days && days <= coordinator.DueSoonDays;
 
     public bool HasResponsiblePerson => !string.IsNullOrWhiteSpace(model.ResponsiblePerson);
 
@@ -174,7 +199,9 @@ public sealed partial class TodoItemViewModel : ObservableObject
         OnPropertyChanged(nameof(HasComment));
         OnPropertyChanged(nameof(ScheduledDateDisplay));
         OnPropertyChanged(nameof(HasScheduledDate));
-        OnPropertyChanged(nameof(DueDateDisplay));
+        OnPropertyChanged(nameof(DueDateText));
+        OnPropertyChanged(nameof(DueState));
+        OnPropertyChanged(nameof(DueDateIsBold));
         OnPropertyChanged(nameof(HasDueDate));
         OnPropertyChanged(nameof(HasResponsiblePerson));
         OnPropertyChanged(nameof(DateState));

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using GTD.ViewModels;
+using H.NotifyIcon.Core;
 
 namespace GTD;
 
@@ -34,6 +35,10 @@ public partial class MainWindow : Window
         Topmost = false;
         Focus();
     }
+
+    /// <summary>Shows a tray toast (used for the daily overdue reminder).</summary>
+    public void ShowToast(string title, string message)
+        => TrayIcon.ShowNotification(title, message, NotificationIcon.Info);
 
     private void OnTrayDoubleClick(object sender, RoutedEventArgs e) => ShowFromTray();
 
