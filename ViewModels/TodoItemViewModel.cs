@@ -62,6 +62,8 @@ public sealed partial class TodoItemViewModel : ObservableObject
             if (SetProperty(model.Board, value, model, (m, v) => m.Board = v))
             {
                 OnPropertyChanged(nameof(DateState));
+                OnPropertyChanged(nameof(ShowDateUnderTitle));
+                OnPropertyChanged(nameof(ShowScheduledInMeta));
             }
         }
     }
@@ -76,6 +78,8 @@ public sealed partial class TodoItemViewModel : ObservableObject
                 OnPropertyChanged(nameof(DateState));
                 OnPropertyChanged(nameof(ScheduledDateDisplay));
                 OnPropertyChanged(nameof(HasScheduledDate));
+                OnPropertyChanged(nameof(ShowDateUnderTitle));
+                OnPropertyChanged(nameof(ShowScheduledInMeta));
             }
         }
     }
@@ -136,6 +140,12 @@ public sealed partial class TodoItemViewModel : ObservableObject
 
     public bool HasScheduledDate => model.ScheduledDate.HasValue;
     public string? ScheduledDateDisplay => model.ScheduledDate?.ToString("ddd d MMM yyyy");
+
+    /// <summary>Calendar cards show their date prominently under the title.</summary>
+    public bool ShowDateUnderTitle => model.Board == Board.Calendar && model.ScheduledDate.HasValue;
+
+    /// <summary>Other boards show the scheduled date in the bottom metadata line.</summary>
+    public bool ShowScheduledInMeta => model.Board != Board.Calendar && model.ScheduledDate.HasValue;
 
     public bool HasDueDate => model.DueDate.HasValue;
 
@@ -199,6 +209,8 @@ public sealed partial class TodoItemViewModel : ObservableObject
         OnPropertyChanged(nameof(HasComment));
         OnPropertyChanged(nameof(ScheduledDateDisplay));
         OnPropertyChanged(nameof(HasScheduledDate));
+        OnPropertyChanged(nameof(ShowDateUnderTitle));
+        OnPropertyChanged(nameof(ShowScheduledInMeta));
         OnPropertyChanged(nameof(DueDateText));
         OnPropertyChanged(nameof(DueState));
         OnPropertyChanged(nameof(DueDateIsBold));

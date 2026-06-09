@@ -34,6 +34,28 @@
                          KeyDown="OnTitleEditorKeyDown"
                          Visibility="{Binding IsEditingTitle, Converter={StaticResource BoolToVis}}" />
 
+                <!-- Calendar cards: date shown prominently under the title -->
+                <TextBlock Text="{Binding ScheduledDateDisplay}" Margin="0,2,0,0"
+                           FontSize="12" FontWeight="SemiBold"
+                           Visibility="{Binding ShowDateUnderTitle, Converter={StaticResource BoolToVis}}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{StaticResource SecondaryTextBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding DateState}" Value="Overdue">
+                                    <Setter Property="Foreground" Value="{StaticResource OverdueBrush}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding DateState}" Value="Today">
+                                    <Setter Property="Foreground" Value="{StaticResource TodayBrush}" />
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding DateState}" Value="Future">
+                                    <Setter Property="Foreground" Value="{StaticResource FutureBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+
                 <!-- Comment preview (first line, ellipsised) -->
                 <TextBlock Text="{Binding CommentPreview}" TextTrimming="CharacterEllipsis"
                            TextWrapping="NoWrap" Margin="0,3,0,0" FontSize="12"
@@ -63,7 +85,7 @@
                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                     <TextBlock x:Name="ScheduledText" Text="{Binding ScheduledDateDisplay}"
                                FontSize="11" FontWeight="SemiBold"
-                               Visibility="{Binding HasScheduledDate, Converter={StaticResource BoolToVis}}">
+                               Visibility="{Binding ShowScheduledInMeta, Converter={StaticResource BoolToVis}}">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
                                 <Setter Property="Foreground" Value="{StaticResource SecondaryTextBrush}" />
