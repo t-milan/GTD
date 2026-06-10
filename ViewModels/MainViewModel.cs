@@ -199,7 +199,7 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
                 item.Title = title;
             }
             data.SaveChanges();
-            RefreshCalendar(); // a due marker's "Due: title" text may have changed
+            RefreshCalendar(); // a due marker's title text may have changed
         }
     }
 

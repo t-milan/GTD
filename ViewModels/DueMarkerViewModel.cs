@@ -3,8 +3,9 @@ using CommunityToolkit.Mvvm.Input;
 namespace GTD.ViewModels;
 
 /// <summary>
-/// A read-only projection of a task's due date onto the Calendar board, shown as "Due: title".
-/// The underlying task still lives on its own board; this is purely a calendar marker.
+/// A read-only projection of a task's due date onto the Calendar board, shown as the task's
+/// title with a "Due: date" line beneath. The underlying task still lives on its own board;
+/// this is purely a calendar marker.
 /// </summary>
 public sealed partial class DueMarkerViewModel
 {
@@ -19,9 +20,9 @@ public sealed partial class DueMarkerViewModel
 
     public DateTime DueDate => item.DueDate ?? DateTime.MaxValue;
 
-    public string DisplayText => $"Due: {item.Title}";
+    public string DisplayText => item.Title;
 
-    public string DueDateDisplay => DueDate.ToString("ddd d MMM yyyy");
+    public string DueDateDisplay => $"Due: {DueDate:ddd d MMM yyyy}";
 
     public DueState DueState => item.DueState;
 
