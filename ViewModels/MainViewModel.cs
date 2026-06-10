@@ -20,6 +20,10 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
     private readonly Dictionary<Project, ProjectViewModel> projectVmByModel = new();
     private readonly HashSet<TodoItemViewModel> pendingNewItems = new();
 
+    /// <summary>Undo closures, most recent last. See <see cref="Undo"/>.</summary>
+    private readonly List<Action> undoStack = new();
+    private const int MaxUndoActions = 100;
+
     private static readonly Board[] BoardOrder =
     {
         Board.Inbox, Board.NextActions, Board.Waiting, Board.Calendar, Board.Someday
@@ -108,6 +112,34 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
         return lines.Count == 0 ? null : string.Join(Environment.NewLine, lines);
     }
 
+    // ---------------------------------------------------------------- Undo
+
+    /// <summary>
+    /// Reverts the most recent undoable action (bound to Ctrl+Z). Completing a task and
+    /// drag-drop moves are undoable; actions are reverted newest-first.
+    /// </summary>
+    [RelayCommand]
+    private void Undo()
+    {
+        if (undoStack.Count == 0)
+        {
+            return;
+        }
+
+        var action = undoStack[^1];
+        undoStack.RemoveAt(undoStack.Count - 1);
+        action();
+    }
+
+    private void PushUndo(Action undo)
+    {
+        if (undoStack.Count == MaxUndoActions)
+        {
+            undoStack.RemoveAt(0);
+        }
+        undoStack.Add(undo);
+    }
+
     // ---------------------------------------------------------------- Card actions
 
     public void SelectItem(TodoItemViewModel item)
@@ -174,20 +206,25 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
     public void ToggleComplete(TodoItemViewModel item)
     {
         var affectedProjects = item.Projects.ToList();
+        var board = boardsByKind[item.Board];
+        var index = board.Items.IndexOf(item);
 
         item.Model.IsArchived = true;
         item.Model.CompletedAt = DateTime.Now;
 
-        boardsByKind[item.Board].Items.Remove(item);
+        board.Items.Remove(item);
         if (ReferenceEquals(selectedItem, item))
         {
             selectedItem = null;
         }
 
-        if (!pendingNewItems.Remove(item))
+        var wasPending = pendingNewItems.Remove(item);
+        if (!wasPending)
         {
             data.SaveChanges();
         }
+
+        PushUndo(() => RestoreCompleted(item, index, wasPending));
 
         RefreshCalendar();
         var newlyHanging = RecomputeHanging(affectedProjects);
@@ -197,6 +234,30 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
                 "Project has no active tasks",
                 $"Project \"{project.DisplayName}\" has no more active tasks!");
         }
+    }
+
+    /// <summary>Undo for <see cref="ToggleComplete"/>: un-archives the item and puts it back.</summary>
+    private void RestoreCompleted(TodoItemViewModel item, int index, bool wasPending)
+    {
+        item.Model.IsArchived = false;
+        item.Model.CompletedAt = null;
+        item.IsCompleted = false;
+
+        var board = boardsByKind[item.Board];
+        board.Items.Insert(Math.Clamp(index, 0, board.Items.Count), item);
+        Reindex(board);
+
+        if (wasPending)
+        {
+            pendingNewItems.Add(item);
+        }
+        else
+        {
+            data.SaveChanges();
+        }
+
+        RefreshCalendar();
+        RecomputeAllHanging();
     }
 
     public void OpenEditor(TodoItemViewModel item)
@@ -304,6 +365,11 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
         var sourceBoard = boardsByKind[item.Board];
         var sameBoard = ReferenceEquals(sourceBoard, targetBoard);
 
+        // Captured before the date prompt, which may overwrite them.
+        var previousBoard = item.Board;
+        var previousScheduled = item.ScheduledDate;
+        var previousResponsible = item.ResponsiblePerson;
+
         // Entering Waiting/Calendar requires a date. Only prompt when the item doesn't already
         // have one (a reminder/calendar date carried over from another board is reused as-is).
         if (!sameBoard && targetBoard.Board.RequiresScheduledDate() && item.ScheduledDate is null)
@@ -319,6 +385,8 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
         {
             return;
         }
+
+        PushUndo(() => RestoreMoved(item, previousBoard, oldIndex, previousScheduled, previousResponsible));
 
         sourceBoard.Items.RemoveAt(oldIndex);
 
@@ -357,6 +425,40 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
         {
             RecomputeAllHanging();
         }
+    }
+
+    /// <summary>Undo for <see cref="MoveItem"/>: returns the item to its previous board and
+    /// position, restoring any date/responsible-person the move's prompt overwrote.</summary>
+    private void RestoreMoved(TodoItemViewModel item, Board previousBoard, int previousIndex,
+        DateTime? previousScheduled, string? previousResponsible)
+    {
+        var currentBoard = boardsByKind[item.Board];
+        if (!currentBoard.Items.Remove(item))
+        {
+            return; // item no longer on a board (e.g. discarded while still unnamed)
+        }
+
+        item.Board = previousBoard;
+        item.ScheduledDate = previousScheduled;
+        item.ResponsiblePerson = previousResponsible;
+
+        var board = boardsByKind[previousBoard];
+        board.Items.Insert(Math.Clamp(previousIndex, 0, board.Items.Count), item);
+        if (previousBoard == Board.Calendar)
+        {
+            SortBoard(board);
+        }
+
+        Reindex(currentBoard);
+        Reindex(board);
+
+        if (!pendingNewItems.Contains(item))
+        {
+            data.SaveChanges();
+        }
+
+        RefreshCalendar();
+        RecomputeAllHanging();
     }
 
     public void SortBoardByDate(BoardViewModel board)

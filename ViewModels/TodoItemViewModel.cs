@@ -190,10 +190,12 @@ public sealed partial class TodoItemViewModel : ObservableObject
 
             return model.Board switch
             {
-                Board.Waiting => date < today ? DateState.Overdue : DateState.Normal,
                 Board.Calendar when date < today => DateState.Overdue,
                 Board.Calendar when date == today => DateState.Today,
                 Board.Calendar => DateState.Future,
+                // On every other board the scheduled date is a reminder.
+                _ when date < today => DateState.Overdue,
+                _ when date == today => DateState.ReminderToday,
                 _ => DateState.Normal
             };
         }

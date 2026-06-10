@@ -46,10 +46,9 @@
                                 <Border.InputBindings>
                                     <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding OpenCommand}" />
                                 </Border.InputBindings>
-                                <TextBlock Text="{Binding DisplayText}" FontSize="12"
-                                           TextTrimming="CharacterEllipsis">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock">
+                                <StackPanel>
+                                    <StackPanel.Resources>
+                                        <Style x:Key="DueMarkerText" TargetType="TextBlock">
                                             <Setter Property="Foreground" Value="{StaticResource SecondaryTextBrush}" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding DueState}" Value="Today">
@@ -63,8 +62,14 @@
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
+                                    </StackPanel.Resources>
+                                    <TextBlock Text="{Binding DisplayText}" FontSize="12"
+                                               TextTrimming="CharacterEllipsis"
+                                               Style="{StaticResource DueMarkerText}" />
+                                    <TextBlock Text="{Binding DueDateDisplay}" FontSize="11"
+                                               Margin="0,2,0,0"
+                                               Style="{StaticResource DueMarkerText}" />
+                                </StackPanel>
                             </Border>
                         </DataTemplate>
                     </ItemsControl.Resources>

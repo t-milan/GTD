@@ -21,6 +21,8 @@ public sealed partial class DueMarkerViewModel
 
     public string DisplayText => $"Due: {item.Title}";
 
+    public string DueDateDisplay => DueDate.ToString("ddd d MMM yyyy");
+
     public DueState DueState => item.DueState;
 
     public bool DueDateIsBold => item.DueDateIsBold;

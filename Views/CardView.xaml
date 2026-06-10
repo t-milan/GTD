@@ -96,6 +96,9 @@
                                     <DataTrigger Binding="{Binding DateState}" Value="Today">
                                         <Setter Property="Foreground" Value="{StaticResource TodayBrush}" />
                                     </DataTrigger>
+                                    <DataTrigger Binding="{Binding DateState}" Value="ReminderToday">
+                                        <Setter Property="Foreground" Value="{StaticResource DueSoonBrush}" />
+                                    </DataTrigger>
                                     <DataTrigger Binding="{Binding DateState}" Value="Future">
                                         <Setter Property="Foreground" Value="{StaticResource FutureBrush}" />
                                     </DataTrigger>

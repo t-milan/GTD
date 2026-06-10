@@ -17,6 +17,11 @@
         </Style>
     </Window.Resources>
 
+    <Window.InputBindings>
+        <!-- TextBoxes handle Ctrl+Z themselves, so this only fires outside text editing. -->
+        <KeyBinding Modifiers="Control" Key="Z" Command="{Binding UndoCommand}" />
+    </Window.InputBindings>
+
     <Grid>
         <tb:TaskbarIcon x:Name="TrayIcon"
                         ToolTipText="GTD — To-Do"
