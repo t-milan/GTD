@@ -23,6 +23,8 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:ProjectViewModel}">
                             <Border x:Name="Row" CornerRadius="5" Padding="8,6" Margin="0,0,0,4"
+                                    Cursor="Hand"
+                                    ToolTip="Click to show only this project's cards"
                                     MouseLeftButtonDown="OnProjectRowClick">
                                 <Border.ContextMenu>
                                     <ContextMenu>
@@ -50,6 +52,11 @@
                                             <DataTrigger Binding="{Binding IsHanging}" Value="True">
                                                 <Setter Property="Background" Value="{StaticResource HangingProjectBrush}" />
                                                 <Setter Property="BorderBrush" Value="{StaticResource OverdueBrush}" />
+                                            </DataTrigger>
+                                            <!-- Last so the active filter highlight wins over the hanging one -->
+                                            <DataTrigger Binding="{Binding IsFilterActive}" Value="True">
+                                                <Setter Property="Background" Value="{StaticResource ProjectChipBrush}" />
+                                                <Setter Property="BorderBrush" Value="{StaticResource SelectedBorderBrush}" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>

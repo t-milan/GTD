@@ -224,6 +224,13 @@ public sealed partial class TodoItemViewModel : ObservableObject
 
     // --- Interaction state ---
 
+    /// <summary>
+    /// False when an active project filter hides this card. Maintained by the coordinator;
+    /// the card's visibility binds to it.
+    /// </summary>
+    [ObservableProperty]
+    private bool matchesFilter = true;
+
     [ObservableProperty]
     private bool isSelected;
 

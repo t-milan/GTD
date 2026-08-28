@@ -18,9 +18,23 @@ public partial class ProjectsColumn : UserControl
 
     private void OnProjectRowClick(object sender, MouseButtonEventArgs e)
     {
-        if (e.ClickCount == 2)
+        var vm = ViewModelOf(sender);
+        if (vm is null || vm.IsEditing)
         {
-            ViewModelOf(sender)?.BeginEditCommand.Execute(null);
+            return;
+        }
+
+        if (e.ClickCount == 1)
+        {
+            vm.ToggleFilterCommand.Execute(null);
+            e.Handled = true;
+        }
+        else if (e.ClickCount == 2)
+        {
+            // The first click of this double-click toggled the filter; toggle again to
+            // restore the previous state before starting the rename.
+            vm.ToggleFilterCommand.Execute(null);
+            vm.BeginEditCommand.Execute(null);
             e.Handled = true;
         }
     }

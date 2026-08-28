@@ -34,6 +34,12 @@ public interface IShellCoordinator
     void MoveItem(TodoItemViewModel item, BoardViewModel targetBoard, int insertIndex);
 
     // --- Project-level actions ---
+    /// <summary>
+    /// Toggles the board-wide card filter for <paramref name="project"/> (a click on its row):
+    /// activates it, switches to it from another project, or clears it when already active.
+    /// </summary>
+    void ToggleProjectFilter(ProjectViewModel project);
+
     /// <summary>Attempts to rename a project; returns false if the new name is taken/invalid.</summary>
     bool RenameProject(ProjectViewModel project, string newName);
 

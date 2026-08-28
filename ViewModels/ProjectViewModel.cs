@@ -44,6 +44,13 @@ public sealed partial class ProjectViewModel : ObservableObject
     [ObservableProperty]
     private bool isHanging;
 
+    /// <summary>True while the boards are filtered to this project's cards (highlights blue).</summary>
+    [ObservableProperty]
+    private bool isFilterActive;
+
+    [RelayCommand]
+    private void ToggleFilter() => coordinator.ToggleProjectFilter(this);
+
     // --- Inline rename state ---
 
     [ObservableProperty]

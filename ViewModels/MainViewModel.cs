@@ -31,6 +31,9 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
 
     private TodoItemViewModel? selectedItem;
 
+    /// <summary>When set, only cards tagged with this project are shown on the boards.</summary>
+    private ProjectViewModel? projectFilter;
+
     public MainViewModel(IGtdDataService data, IDialogService dialogs, AppSettings settings)
     {
         this.data = data;
@@ -246,6 +249,7 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
         var board = boardsByKind[item.Board];
         board.Items.Insert(Math.Clamp(index, 0, board.Items.Count), item);
         Reindex(board);
+        ApplyProjectFilter(item); // the filter may have changed while the item was archived
 
         if (wasPending)
         {
@@ -279,6 +283,7 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
         item.Contexts = editVm.Contexts;
         ReconcileProjects(item, editVm);
         item.RefreshDerived();
+        ApplyProjectFilter(item); // its project tags may have changed
 
         if (item.Board == Board.Calendar)
         {
@@ -311,6 +316,10 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
             }
         }
 
+        // A brand-new item has no project tags yet, so an active filter would hide its
+        // inline title editor. Show everything again instead.
+        SetProjectFilter(null);
+
         var ivm = new TodoItemViewModel(model, Array.Empty<ProjectViewModel>(), this);
         board.Items.Insert(0, ivm);
         pendingNewItems.Add(ivm);
@@ -339,6 +348,8 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
         {
             return; // cancelled → item is not created
         }
+
+        SetProjectFilter(null); // make sure the new item is visible
 
         var ivm = new TodoItemViewModel(model, Array.Empty<ProjectViewModel>(), this);
         var inbox = boardsByKind[Board.Inbox];
@@ -467,6 +478,42 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
         data.SaveChanges();
     }
 
+    // ---------------------------------------------------------------- Project filter
+
+    public void ToggleProjectFilter(ProjectViewModel project)
+        => SetProjectFilter(ReferenceEquals(projectFilter, project) ? null : project);
+
+    private void SetProjectFilter(ProjectViewModel? project)
+    {
+        if (projectFilter is not null)
+        {
+            projectFilter.IsFilterActive = false;
+        }
+
+        projectFilter = project;
+
+        if (project is not null)
+        {
+            project.IsFilterActive = true;
+        }
+
+        ApplyProjectFilter();
+    }
+
+    private void ApplyProjectFilter()
+    {
+        foreach (var board in Boards)
+        {
+            foreach (var item in board.Items)
+            {
+                ApplyProjectFilter(item);
+            }
+        }
+    }
+
+    private void ApplyProjectFilter(TodoItemViewModel item)
+        => item.MatchesFilter = projectFilter is null || item.Projects.Contains(projectFilter);
+
     // ---------------------------------------------------------------- Project actions
 
     public bool RenameProject(ProjectViewModel project, string newName)
@@ -508,6 +555,11 @@ public sealed partial class MainViewModel : ObservableObject, IShellCoordinator
                 $"Delete project \"{project.DisplayName}\"? It will be removed from all tasks."))
         {
             return;
+        }
+
+        if (ReferenceEquals(projectFilter, project))
+        {
+            SetProjectFilter(null);
         }
 
         foreach (var board in Boards)

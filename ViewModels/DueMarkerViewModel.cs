@@ -18,6 +18,9 @@ public sealed partial class DueMarkerViewModel
         this.coordinator = coordinator;
     }
 
+    /// <summary>The underlying task; the marker's visibility follows its project-filter match.</summary>
+    public TodoItemViewModel Item => item;
+
     public DateTime DueDate => item.DueDate ?? DateTime.MaxValue;
 
     public string DisplayText => item.Title;
